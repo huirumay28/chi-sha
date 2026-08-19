@@ -1,0 +1,600 @@
+/* Reset & Base */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --hot-pink: #ff006e;
+    --tangerine: #fb5607;
+    --lemon: #ffbe0b;
+    --mint: #8ac926;
+    --sky: #3a86ff;
+    --white: #ffffff;
+    --cream: #fffbf5;
+    --dark: #2b2d42;
+    --shadow: rgba(43, 45, 66, 0.15);
+    --shadow-strong: rgba(43, 45, 66, 0.25);
+}
+
+body {
+    font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: linear-gradient(135deg, var(--cream) 0%, #fff5e6 100%);
+    min-height: 100vh;
+    color: var(--dark);
+    position: relative;
+    overflow-x: hidden;
+}
+
+body::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: 
+        radial-gradient(circle at 20% 30%, var(--hot-pink) 0%, transparent 50%),
+        radial-gradient(circle at 80% 70%, var(--sky) 0%, transparent 50%),
+        radial-gradient(circle at 40% 80%, var(--tangerine) 0%, transparent 50%);
+    opacity: 0.05;
+    pointer-events: none;
+    z-index: 0;
+}
+
+#app {
+    position: relative;
+    z-index: 1;
+}
+
+.container {
+    max-width: 430px;
+    margin: 0 auto;
+    padding: 24px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Screen Management */
+.screen {
+    display: none;
+}
+
+.screen.active {
+    display: block;
+    animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Typography */
+.title {
+    font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+    font-size: 3.5rem;
+    font-weight: 900;
+    text-align: center;
+    margin: 0;
+    background: linear-gradient(135deg, var(--hot-pink), var(--tangerine), var(--lemon));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: 2px 2px 0 rgba(255, 255, 255, 0.8);
+    filter: drop-shadow(0 2px 8px var(--shadow));
+}
+
+.subtitle {
+    font-size: 0.95rem;
+    text-align: center;
+    color: var(--dark);
+    opacity: 0.7;
+    margin-top: 8px;
+    font-weight: 500;
+}
+
+/* Demo Banner */
+.demo-banner {
+    background: linear-gradient(135deg, var(--lemon), #ffd93d);
+    border-radius: 16px;
+    padding: 12px 16px;
+    text-align: center;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--dark);
+    margin-bottom: 20px;
+    box-shadow: 0 4px 12px var(--shadow);
+}
+
+.demo-banner .emoji {
+    margin-right: 6px;
+}
+
+/* Header Section */
+.header-section {
+    margin: 40px 0 60px;
+}
+
+/* Buttons */
+.emoji {
+    font-style: normal;
+    font-size: 1.3em;
+}
+
+.big-button {
+    width: 100%;
+    padding: 24px 32px;
+    border: none;
+    border-radius: 24px;
+    font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    transition: all 0.2s ease;
+    box-shadow: 0 6px 20px var(--shadow);
+    position: relative;
+    overflow: hidden;
+}
+
+.big-button::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+    transition: left 0.5s;
+}
+
+.big-button:hover::before {
+    left: 100%;
+}
+
+.big-button:active {
+    transform: scale(0.95);
+}
+
+.big-button.primary {
+    background: linear-gradient(135deg, var(--hot-pink), var(--tangerine));
+    color: var(--white);
+}
+
+.big-button.secondary {
+    background: linear-gradient(135deg, var(--sky), #6c5ce7);
+    color: var(--white);
+}
+
+.big-button.success {
+    background: linear-gradient(135deg, var(--mint), #06d6a0);
+    color: var(--white);
+}
+
+.big-button.reject {
+    background: var(--white);
+    color: var(--dark);
+    border: 3px solid var(--dark);
+    box-shadow: 0 4px 12px var(--shadow);
+}
+
+.main-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.wheel-shortcut {
+    margin-top: 32px;
+    padding: 12px 24px;
+    background: linear-gradient(135deg, var(--lemon), #ffd93d);
+    color: var(--dark);
+    border: none;
+    border-radius: 16px;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 4px 12px var(--shadow);
+    transition: all 0.2s ease;
+    align-self: center;
+}
+
+.wheel-shortcut:active {
+    transform: scale(0.95);
+}
+
+.back-button {
+    margin-top: auto;
+    padding: 12px 24px;
+    background: transparent;
+    color: var(--dark);
+    border: none;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    opacity: 0.6;
+    transition: opacity 0.2s;
+    align-self: flex-start;
+}
+
+.back-button:hover {
+    opacity: 1;
+}
+
+/* Quiz Screen */
+.progress-bar {
+    width: 100%;
+    height: 8px;
+    background: rgba(43, 45, 66, 0.1);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 40px;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--hot-pink), var(--tangerine), var(--lemon));
+    border-radius: 8px;
+    transition: width 0.3s ease;
+    width: 0%;
+}
+
+.quiz-content {
+    flex: 1;
+}
+
+.question-title {
+    font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+    font-size: 2rem;
+    font-weight: 900;
+    margin-bottom: 32px;
+    color: var(--dark);
+    text-align: center;
+}
+
+.options-container {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.option-button {
+    width: 100%;
+    padding: 20px 24px;
+    background: var(--white);
+    color: var(--dark);
+    border: 3px solid var(--dark);
+    border-radius: 20px;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 12px var(--shadow);
+}
+
+.option-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px var(--shadow-strong);
+}
+
+.option-button:active {
+    transform: scale(0.98);
+}
+
+.option-button.selected {
+    background: linear-gradient(135deg, var(--hot-pink), var(--tangerine));
+    color: var(--white);
+    border-color: var(--hot-pink);
+}
+
+/* Multi-select chips */
+.options-container.chips {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.option-chip {
+    padding: 12px 20px;
+    background: var(--white);
+    color: var(--dark);
+    border: 3px solid var(--dark);
+    border-radius: 30px;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 8px var(--shadow);
+}
+
+.option-chip:hover {
+    transform: translateY(-2px);
+}
+
+.option-chip:active {
+    transform: scale(0.95);
+}
+
+.option-chip.selected {
+    background: linear-gradient(135deg, var(--mint), #06d6a0);
+    color: var(--white);
+    border-color: var(--mint);
+}
+
+.next-button {
+    margin-top: 24px;
+    width: 100%;
+}
+
+/* Suggestion Screen */
+.suggestion-header {
+    margin-bottom: 32px;
+    text-align: center;
+}
+
+.suggestion-header h2 {
+    font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--dark);
+}
+
+.suggestion-count {
+    margin-top: 8px;
+    font-size: 0.9rem;
+    opacity: 0.7;
+}
+
+.restaurant-card {
+    background: var(--white);
+    border-radius: 24px;
+    padding: 32px 24px;
+    box-shadow: 0 8px 24px var(--shadow-strong);
+    margin-bottom: 24px;
+}
+
+.restaurant-card.final {
+    text-align: center;
+}
+
+.restaurant-name {
+    font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+    font-size: 2.5rem;
+    font-weight: 900;
+    color: var(--dark);
+    margin-bottom: 16px;
+    line-height: 1.2;
+}
+
+.restaurant-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+    justify-content: center;
+}
+
+.tag {
+    padding: 6px 14px;
+    background: linear-gradient(135deg, var(--lemon), #ffd93d);
+    color: var(--dark);
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.restaurant-reason {
+    padding: 16px;
+    background: linear-gradient(135deg, rgba(255, 0, 110, 0.1), rgba(251, 86, 7, 0.1));
+    border-radius: 16px;
+    font-size: 1rem;
+    line-height: 1.5;
+    margin-bottom: 20px;
+    font-weight: 500;
+}
+
+.maps-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 16px 24px;
+    background: linear-gradient(135deg, var(--sky), #3a86ff);
+    color: var(--white);
+    text-decoration: none;
+    border-radius: 16px;
+    font-weight: 700;
+    font-size: 1rem;
+    box-shadow: 0 4px 12px var(--shadow);
+    transition: all 0.2s ease;
+}
+
+.maps-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px var(--shadow-strong);
+}
+
+.action-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+/* Roast Screen */
+.roast-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px 0;
+}
+
+.roast-emoji {
+    font-size: 8rem;
+    margin-bottom: 24px;
+    animation: shake 0.5s infinite;
+}
+
+@keyframes shake {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-10deg); }
+    75% { transform: rotate(10deg); }
+}
+
+.roast-title {
+    font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+    font-size: 3.5rem;
+    font-weight: 900;
+    color: var(--hot-pink);
+    margin-bottom: 24px;
+    line-height: 1.2;
+}
+
+.roast-message {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: var(--dark);
+}
+
+.roast-message-2 {
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin-bottom: 40px;
+    color: var(--dark);
+    opacity: 0.8;
+}
+
+/* Wheel Screen */
+.wheel-title {
+    font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+    font-size: 2rem;
+    font-weight: 900;
+    text-align: center;
+    color: var(--dark);
+    margin-bottom: 32px;
+}
+
+.wheel-container {
+    position: relative;
+    width: 100%;
+    max-width: 350px;
+    margin: 0 auto 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.wheel-pointer {
+    font-size: 3rem;
+    color: var(--hot-pink);
+    margin-bottom: -10px;
+    z-index: 10;
+    filter: drop-shadow(0 2px 4px var(--shadow));
+}
+
+#wheel-canvas {
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 8px 24px var(--shadow-strong));
+}
+
+.spin-button {
+    margin-bottom: 24px;
+}
+
+.spin-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Celebration Screen */
+.celebration-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 0;
+}
+
+.celebration-emoji {
+    font-size: 6rem;
+    margin-bottom: 24px;
+    animation: bounce 0.6s ease-in-out infinite;
+}
+
+@keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-20px); }
+}
+
+.celebration-title {
+    font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+    font-size: 2.5rem;
+    font-weight: 900;
+    color: var(--dark);
+    margin-bottom: 32px;
+    text-align: center;
+    line-height: 1.2;
+}
+
+.celebration-content .restaurant-card {
+    width: 100%;
+    margin-bottom: 32px;
+}
+
+/* Responsive */
+@media (max-width: 480px) {
+    .container {
+        padding: 16px;
+    }
+
+    .title {
+        font-size: 3rem;
+    }
+
+    .big-button {
+        font-size: 1.3rem;
+        padding: 20px 28px;
+    }
+
+    .question-title {
+        font-size: 1.7rem;
+    }
+
+    .restaurant-name {
+        font-size: 2rem;
+    }
+
+    .roast-title {
+        font-size: 2.8rem;
+    }
+
+    .roast-emoji {
+        font-size: 6rem;
+    }
+}
