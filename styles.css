@@ -20,7 +20,7 @@
 
 body {
     font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: linear-gradient(135deg, var(--cream) 0%, #fff5e6 100%);
+    background: linear-gradient(135deg, var(--lemon) 0%, var(--tangerine) 50%, var(--hot-pink) 100%);
     min-height: 100vh;
     color: var(--dark);
     position: relative;
@@ -35,12 +35,33 @@ body::before {
     right: 0;
     bottom: 0;
     background-image: 
-        radial-gradient(circle at 20% 30%, var(--hot-pink) 0%, transparent 50%),
-        radial-gradient(circle at 80% 70%, var(--sky) 0%, transparent 50%),
-        radial-gradient(circle at 40% 80%, var(--tangerine) 0%, transparent 50%);
-    opacity: 0.05;
+        radial-gradient(circle at 10% 20%, var(--hot-pink) 0%, transparent 40%),
+        radial-gradient(circle at 90% 10%, var(--sky) 0%, transparent 35%),
+        radial-gradient(circle at 30% 80%, var(--mint) 0%, transparent 45%),
+        radial-gradient(circle at 70% 60%, var(--lemon) 0%, transparent 38%),
+        radial-gradient(circle at 50% 50%, var(--tangerine) 0%, transparent 42%);
+    opacity: 0.7;
     pointer-events: none;
     z-index: 0;
+}
+
+body::after {
+    content: '⭐️✨💫🌟⚡️💥🎪🎨🎭🎪✨⭐️💫🌟⚡️💥';
+    position: fixed;
+    top: 20px;
+    left: -100px;
+    right: -100px;
+    font-size: 3rem;
+    opacity: 0.15;
+    pointer-events: none;
+    z-index: 0;
+    letter-spacing: 40px;
+    animation: float 20s linear infinite;
+}
+
+@keyframes float {
+    from { transform: translateX(-100px) rotate(0deg); }
+    to { transform: translateX(100px) rotate(360deg); }
 }
 
 #app {
@@ -55,11 +76,51 @@ body::before {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+    position: relative;
+}
+
+.container::before {
+    content: '';
+    position: absolute;
+    top: 100px;
+    right: -50px;
+    width: 200px;
+    height: 200px;
+    background: var(--sky);
+    border-radius: 50%;
+    opacity: 0.6;
+    z-index: -1;
+    animation: blob1 8s ease-in-out infinite;
+}
+
+.container::after {
+    content: '';
+    position: absolute;
+    bottom: 150px;
+    left: -80px;
+    width: 250px;
+    height: 250px;
+    background: var(--mint);
+    border-radius: 30% 70% 70% 30% / 30% 30% 70% 70%;
+    opacity: 0.5;
+    z-index: -1;
+    animation: blob2 10s ease-in-out infinite;
+}
+
+@keyframes blob1 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(-30px, 40px) scale(1.1); }
+}
+
+@keyframes blob2 {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    50% { transform: translate(40px, -30px) rotate(45deg); }
 }
 
 /* Screen Management */
 .screen {
     display: none;
+    position: relative;
 }
 
 .screen.active {
@@ -78,6 +139,119 @@ body::before {
     }
 }
 
+/* Decorative Shapes - Sticker Explosion */
+.shapes-bg {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+}
+
+.shape {
+    position: absolute;
+    opacity: 0.25;
+    animation: float-shapes 15s ease-in-out infinite;
+}
+
+.shape-circle {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+}
+
+.shape-square {
+    width: 70px;
+    height: 70px;
+    border-radius: 10px;
+    transform: rotate(45deg);
+}
+
+.shape-triangle {
+    width: 0;
+    height: 0;
+    border-left: 40px solid transparent;
+    border-right: 40px solid transparent;
+    border-bottom: 70px solid;
+    background: transparent !important;
+    border-bottom-color: inherit;
+}
+
+.shape-star {
+    width: 60px;
+    height: 60px;
+    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+
+.shape-blob {
+    width: 90px;
+    height: 90px;
+    border-radius: 30% 70% 70% 30% / 30% 30% 70% 70%;
+}
+
+@keyframes float-shapes {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(20px, -20px) rotate(90deg); }
+    50% { transform: translate(-15px, 15px) rotate(180deg); }
+    75% { transform: translate(15px, -10px) rotate(270deg); }
+}
+
+/* Additional decorative patterns */
+.shapes-bg::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: 
+        repeating-linear-gradient(45deg, transparent, transparent 35px, var(--lemon) 35px, var(--lemon) 40px),
+        repeating-linear-gradient(-45deg, transparent, transparent 35px, var(--sky) 35px, var(--sky) 40px);
+    opacity: 0.05;
+    z-index: -1;
+}
+
+.shapes-bg::after {
+    content: '· · · · · · · · · · · · · · · · · · · · · · · · · · · · · ·';
+    position: absolute;
+    top: 30%;
+    left: 0;
+    right: 0;
+    font-size: 2rem;
+    color: var(--hot-pink);
+    opacity: 0.15;
+    letter-spacing: 30px;
+    line-height: 50px;
+    word-wrap: break-word;
+}
+
+.screen::before {
+    content: '●▲■★◆';
+    position: absolute;
+    top: 50px;
+    left: 10px;
+    font-size: 4rem;
+    color: var(--hot-pink);
+    opacity: 0.3;
+    z-index: 0;
+    transform: rotate(-15deg);
+}
+
+.screen::after {
+    content: '▼◀︎◆★●';
+    position: absolute;
+    bottom: 100px;
+    right: 10px;
+    font-size: 3.5rem;
+    color: var(--sky);
+    opacity: 0.25;
+    z-index: 0;
+    transform: rotate(25deg);
+}
+
 /* Typography */
 .title {
     font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
@@ -89,30 +263,77 @@ body::before {
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
-    text-shadow: 2px 2px 0 rgba(255, 255, 255, 0.8);
-    filter: drop-shadow(0 2px 8px var(--shadow));
+    filter: drop-shadow(0 4px 0 rgba(255, 255, 255, 0.9)) drop-shadow(0 6px 12px var(--shadow-strong));
+    position: relative;
+    z-index: 2;
+}
+
+.title::before {
+    content: '';
+    position: absolute;
+    top: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 180px;
+    height: 180px;
+    background: radial-gradient(circle, var(--lemon) 0%, var(--tangerine) 100%);
+    border-radius: 50%;
+    opacity: 0.4;
+    z-index: -1;
+    animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.4; }
+    50% { transform: translateX(-50%) scale(1.15); opacity: 0.6; }
 }
 
 .subtitle {
-    font-size: 0.95rem;
+    font-size: 1rem;
     text-align: center;
-    color: var(--dark);
-    opacity: 0.7;
-    margin-top: 8px;
-    font-weight: 500;
+    color: var(--white);
+    margin-top: 16px;
+    font-weight: 700;
+    background: var(--dark);
+    padding: 10px 24px;
+    border-radius: 20px;
+    display: inline-block;
+    box-shadow: 0 4px 12px var(--shadow);
+    border: 3px solid var(--white);
 }
 
 /* Demo Banner */
 .demo-banner {
-    background: linear-gradient(135deg, var(--lemon), #ffd93d);
+    background: linear-gradient(135deg, var(--lemon), #ffd93d, var(--tangerine));
     border-radius: 16px;
     padding: 12px 16px;
     text-align: center;
     font-size: 0.85rem;
-    font-weight: 500;
+    font-weight: 700;
     color: var(--dark);
     margin-bottom: 20px;
-    box-shadow: 0 4px 12px var(--shadow);
+    box-shadow: 0 6px 16px var(--shadow-strong), inset 0 -3px 0 rgba(0,0,0,0.2);
+    border: 4px solid var(--white);
+    position: relative;
+    z-index: 2;
+}
+
+.demo-banner::before {
+    content: '✨';
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%) rotate(-20deg);
+    font-size: 1.5rem;
+}
+
+.demo-banner::after {
+    content: '✨';
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%) rotate(20deg);
+    font-size: 1.5rem;
 }
 
 .demo-banner .emoji {
@@ -122,6 +343,9 @@ body::before {
 /* Header Section */
 .header-section {
     margin: 40px 0 60px;
+    text-align: center;
+    position: relative;
+    z-index: 2;
 }
 
 /* Buttons */
@@ -169,25 +393,34 @@ body::before {
 }
 
 .big-button.primary {
-    background: linear-gradient(135deg, var(--hot-pink), var(--tangerine));
+    background: linear-gradient(135deg, var(--hot-pink), var(--tangerine), var(--lemon));
     color: var(--white);
+    border: 5px solid var(--white);
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    box-shadow: 0 8px 24px var(--shadow-strong), inset 0 -4px 0 rgba(0,0,0,0.2);
 }
 
 .big-button.secondary {
-    background: linear-gradient(135deg, var(--sky), #6c5ce7);
+    background: linear-gradient(135deg, var(--sky), #6c5ce7, var(--hot-pink));
     color: var(--white);
+    border: 5px solid var(--white);
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    box-shadow: 0 8px 24px var(--shadow-strong), inset 0 -4px 0 rgba(0,0,0,0.2);
 }
 
 .big-button.success {
-    background: linear-gradient(135deg, var(--mint), #06d6a0);
+    background: linear-gradient(135deg, var(--mint), #06d6a0, var(--sky));
     color: var(--white);
+    border: 5px solid var(--white);
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    box-shadow: 0 8px 24px var(--shadow-strong), inset 0 -4px 0 rgba(0,0,0,0.2);
 }
 
 .big-button.reject {
-    background: var(--white);
+    background: linear-gradient(135deg, var(--white), #f0f0f0);
     color: var(--dark);
-    border: 3px solid var(--dark);
-    box-shadow: 0 4px 12px var(--shadow);
+    border: 5px solid var(--dark);
+    box-shadow: 0 6px 16px var(--shadow-strong), inset 0 -3px 0 rgba(0,0,0,0.1);
 }
 
 .main-buttons {
@@ -199,10 +432,10 @@ body::before {
 .wheel-shortcut {
     margin-top: 32px;
     padding: 12px 24px;
-    background: linear-gradient(135deg, var(--lemon), #ffd93d);
-    color: var(--dark);
-    border: none;
-    border-radius: 16px;
+    background: linear-gradient(135deg, var(--lemon), var(--tangerine));
+    color: var(--white);
+    border: 4px solid var(--white);
+    border-radius: 20px;
     font-family: 'Noto Sans TC', sans-serif;
     font-size: 1rem;
     font-weight: 700;
@@ -211,9 +444,15 @@ body::before {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    box-shadow: 0 4px 12px var(--shadow);
+    box-shadow: 0 6px 16px var(--shadow-strong), inset 0 -3px 0 rgba(0,0,0,0.2);
     transition: all 0.2s ease;
     align-self: center;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+}
+
+.wheel-shortcut:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px var(--shadow-strong);
 }
 
 .wheel-shortcut:active {
@@ -242,19 +481,30 @@ body::before {
 /* Quiz Screen */
 .progress-bar {
     width: 100%;
-    height: 8px;
-    background: rgba(43, 45, 66, 0.1);
-    border-radius: 8px;
+    height: 12px;
+    background: var(--white);
+    border-radius: 12px;
     overflow: hidden;
     margin-bottom: 40px;
+    border: 4px solid var(--dark);
+    box-shadow: 0 4px 12px var(--shadow);
+    position: relative;
+    z-index: 2;
 }
 
 .progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, var(--hot-pink), var(--tangerine), var(--lemon));
+    background: linear-gradient(90deg, var(--hot-pink), var(--tangerine), var(--lemon), var(--mint), var(--sky));
+    background-size: 200% 100%;
     border-radius: 8px;
     transition: width 0.3s ease;
     width: 0%;
+    animation: progress-shimmer 2s linear infinite;
+}
+
+@keyframes progress-shimmer {
+    0% { background-position: 0% 0%; }
+    100% { background-position: 200% 0%; }
 }
 
 .quiz-content {
@@ -266,8 +516,15 @@ body::before {
     font-size: 2rem;
     font-weight: 900;
     margin-bottom: 32px;
-    color: var(--dark);
+    color: var(--white);
     text-align: center;
+    background: linear-gradient(135deg, var(--hot-pink), var(--tangerine), var(--lemon));
+    padding: 20px 24px;
+    border-radius: 30px;
+    border: 5px solid var(--white);
+    box-shadow: 0 8px 20px var(--shadow-strong), inset 0 -4px 0 rgba(0,0,0,0.2);
+    position: relative;
+    z-index: 2;
 }
 
 .options-container {
@@ -279,21 +536,23 @@ body::before {
 .option-button {
     width: 100%;
     padding: 20px 24px;
-    background: var(--white);
+    background: linear-gradient(135deg, var(--white), #fff9e6);
     color: var(--dark);
-    border: 3px solid var(--dark);
+    border: 5px solid var(--dark);
     border-radius: 20px;
     font-family: 'Noto Sans TC', sans-serif;
     font-size: 1.2rem;
     font-weight: 700;
     cursor: pointer;
     transition: all 0.2s ease;
-    box-shadow: 0 4px 12px var(--shadow);
+    box-shadow: 0 6px 16px var(--shadow-strong), inset 0 -3px 0 rgba(0,0,0,0.1);
+    position: relative;
+    z-index: 2;
 }
 
 .option-button:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px var(--shadow-strong);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px var(--shadow-strong);
 }
 
 .option-button:active {
@@ -301,9 +560,11 @@ body::before {
 }
 
 .option-button.selected {
-    background: linear-gradient(135deg, var(--hot-pink), var(--tangerine));
+    background: linear-gradient(135deg, var(--hot-pink), var(--tangerine), var(--lemon));
     color: var(--white);
-    border-color: var(--hot-pink);
+    border-color: var(--white);
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    box-shadow: 0 8px 24px var(--shadow-strong), inset 0 -4px 0 rgba(0,0,0,0.2);
 }
 
 /* Multi-select chips */
@@ -315,20 +576,23 @@ body::before {
 
 .option-chip {
     padding: 12px 20px;
-    background: var(--white);
+    background: linear-gradient(135deg, var(--white), #fffaeb);
     color: var(--dark);
-    border: 3px solid var(--dark);
+    border: 4px solid var(--dark);
     border-radius: 30px;
     font-family: 'Noto Sans TC', sans-serif;
     font-size: 1rem;
     font-weight: 700;
     cursor: pointer;
     transition: all 0.2s ease;
-    box-shadow: 0 2px 8px var(--shadow);
+    box-shadow: 0 4px 12px var(--shadow), inset 0 -2px 0 rgba(0,0,0,0.1);
+    position: relative;
+    z-index: 2;
 }
 
 .option-chip:hover {
-    transform: translateY(-2px);
+    transform: translateY(-3px);
+    box-shadow: 0 6px 16px var(--shadow-strong);
 }
 
 .option-chip:active {
@@ -336,9 +600,11 @@ body::before {
 }
 
 .option-chip.selected {
-    background: linear-gradient(135deg, var(--mint), #06d6a0);
+    background: linear-gradient(135deg, var(--mint), var(--sky));
     color: var(--white);
-    border-color: var(--mint);
+    border-color: var(--white);
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+    box-shadow: 0 6px 16px var(--shadow-strong), inset 0 -3px 0 rgba(0,0,0,0.2);
 }
 
 .next-button {
@@ -350,31 +616,71 @@ body::before {
 .suggestion-header {
     margin-bottom: 32px;
     text-align: center;
+    position: relative;
+    z-index: 2;
 }
 
 .suggestion-header h2 {
     font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
     font-size: 2rem;
     font-weight: 900;
-    color: var(--dark);
+    color: var(--white);
+    background: linear-gradient(135deg, var(--hot-pink), var(--tangerine));
+    padding: 16px 32px;
+    border-radius: 30px;
+    border: 5px solid var(--white);
+    box-shadow: 0 8px 20px var(--shadow-strong);
+    display: inline-block;
 }
 
 .suggestion-count {
-    margin-top: 8px;
-    font-size: 0.9rem;
-    opacity: 0.7;
+    margin-top: 12px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--dark);
+    background: var(--white);
+    padding: 8px 20px;
+    border-radius: 20px;
+    display: inline-block;
+    border: 3px solid var(--dark);
+    box-shadow: 0 4px 12px var(--shadow);
 }
 
 .restaurant-card {
-    background: var(--white);
+    background: linear-gradient(135deg, var(--white) 0%, #fff9e6 100%);
     border-radius: 24px;
     padding: 32px 24px;
-    box-shadow: 0 8px 24px var(--shadow-strong);
+    box-shadow: 0 10px 30px var(--shadow-strong), inset 0 -4px 0 rgba(255, 190, 11, 0.2);
     margin-bottom: 24px;
+    border: 6px solid var(--lemon);
+    position: relative;
+    overflow: hidden;
+}
+
+.restaurant-card::before {
+    content: '★';
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    font-size: 4rem;
+    color: var(--tangerine);
+    opacity: 0.15;
+    transform: rotate(-15deg);
+}
+
+.restaurant-card::after {
+    content: '●';
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    font-size: 5rem;
+    color: var(--mint);
+    opacity: 0.1;
 }
 
 .restaurant-card.final {
     text-align: center;
+    border-color: var(--hot-pink);
 }
 
 .restaurant-name {
@@ -396,21 +702,28 @@ body::before {
 
 .tag {
     padding: 6px 14px;
-    background: linear-gradient(135deg, var(--lemon), #ffd93d);
-    color: var(--dark);
+    background: linear-gradient(135deg, var(--lemon), var(--tangerine));
+    color: var(--white);
     border-radius: 20px;
     font-size: 0.85rem;
     font-weight: 700;
+    border: 2px solid var(--white);
+    box-shadow: 0 2px 8px var(--shadow);
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
 }
 
 .restaurant-reason {
     padding: 16px;
-    background: linear-gradient(135deg, rgba(255, 0, 110, 0.1), rgba(251, 86, 7, 0.1));
+    background: linear-gradient(135deg, var(--mint), var(--sky));
     border-radius: 16px;
     font-size: 1rem;
     line-height: 1.5;
     margin-bottom: 20px;
-    font-weight: 500;
+    font-weight: 700;
+    color: var(--white);
+    border: 4px solid var(--white);
+    box-shadow: 0 4px 12px var(--shadow);
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
 }
 
 .maps-button {
@@ -419,19 +732,21 @@ body::before {
     justify-content: center;
     gap: 8px;
     padding: 16px 24px;
-    background: linear-gradient(135deg, var(--sky), #3a86ff);
+    background: linear-gradient(135deg, var(--sky), #6c5ce7);
     color: var(--white);
     text-decoration: none;
     border-radius: 16px;
     font-weight: 700;
     font-size: 1rem;
-    box-shadow: 0 4px 12px var(--shadow);
+    box-shadow: 0 6px 16px var(--shadow-strong), inset 0 -3px 0 rgba(0,0,0,0.2);
     transition: all 0.2s ease;
+    border: 4px solid var(--white);
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
 }
 
 .maps-button:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px var(--shadow-strong);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px var(--shadow-strong);
 }
 
 .action-buttons {
@@ -450,27 +765,57 @@ body::before {
     justify-content: center;
     text-align: center;
     padding: 40px 0;
+    position: relative;
+}
+
+.roast-content::before {
+    content: '💢💥💢💥💢💥';
+    position: absolute;
+    top: 20px;
+    left: 0;
+    right: 0;
+    font-size: 3rem;
+    opacity: 0.3;
+    letter-spacing: 20px;
+}
+
+.roast-content::after {
+    content: '💢💥💢💥💢💥';
+    position: absolute;
+    bottom: 20px;
+    left: 0;
+    right: 0;
+    font-size: 3rem;
+    opacity: 0.3;
+    letter-spacing: 20px;
 }
 
 .roast-emoji {
     font-size: 8rem;
     margin-bottom: 24px;
     animation: shake 0.5s infinite;
+    filter: drop-shadow(0 8px 16px var(--shadow-strong));
 }
 
 @keyframes shake {
-    0%, 100% { transform: rotate(0deg); }
-    25% { transform: rotate(-10deg); }
-    75% { transform: rotate(10deg); }
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    25% { transform: rotate(-15deg) scale(1.05); }
+    75% { transform: rotate(15deg) scale(1.05); }
 }
 
 .roast-title {
     font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
     font-size: 3.5rem;
     font-weight: 900;
-    color: var(--hot-pink);
+    color: var(--white);
+    background: linear-gradient(135deg, var(--hot-pink), var(--tangerine), var(--hot-pink));
+    padding: 20px 40px;
+    border-radius: 30px;
     margin-bottom: 24px;
     line-height: 1.2;
+    transform: rotate(-3deg);
+    box-shadow: 0 10px 30px var(--shadow-strong), inset 0 -4px 0 rgba(0,0,0,0.3);
+    border: 6px solid var(--white);
 }
 
 .roast-message {
@@ -494,8 +839,15 @@ body::before {
     font-size: 2rem;
     font-weight: 900;
     text-align: center;
-    color: var(--dark);
+    color: var(--white);
+    background: linear-gradient(135deg, var(--hot-pink), var(--tangerine));
+    padding: 16px 32px;
+    border-radius: 30px;
     margin-bottom: 32px;
+    border: 5px solid var(--white);
+    box-shadow: 0 8px 20px var(--shadow-strong);
+    position: relative;
+    z-index: 2;
 }
 
 .wheel-container {
@@ -508,18 +860,49 @@ body::before {
     align-items: center;
 }
 
+.wheel-container::before {
+    content: '✨';
+    position: absolute;
+    top: -20px;
+    left: -20px;
+    font-size: 3rem;
+    animation: twinkle 1s ease-in-out infinite;
+}
+
+.wheel-container::after {
+    content: '✨';
+    position: absolute;
+    top: -20px;
+    right: -20px;
+    font-size: 3rem;
+    animation: twinkle 1s ease-in-out infinite 0.5s;
+}
+
+@keyframes twinkle {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.2); }
+}
+
 .wheel-pointer {
     font-size: 3rem;
     color: var(--hot-pink);
     margin-bottom: -10px;
     z-index: 10;
-    filter: drop-shadow(0 2px 4px var(--shadow));
+    filter: drop-shadow(0 4px 8px var(--shadow-strong));
+    animation: bounce-pointer 1s ease-in-out infinite;
+}
+
+@keyframes bounce-pointer {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
 }
 
 #wheel-canvas {
     width: 100%;
     height: auto;
-    filter: drop-shadow(0 8px 24px var(--shadow-strong));
+    filter: drop-shadow(0 12px 30px var(--shadow-strong));
+    border: 8px solid var(--white);
+    border-radius: 50%;
 }
 
 .spin-button {
@@ -539,27 +922,64 @@ body::before {
     align-items: center;
     justify-content: center;
     padding: 40px 0;
+    position: relative;
+}
+
+.celebration-content::before {
+    content: '🎊🎉🎊🎉🎊';
+    position: absolute;
+    top: 10px;
+    left: 0;
+    right: 0;
+    font-size: 2.5rem;
+    opacity: 0.4;
+    letter-spacing: 20px;
+    animation: celebration-float 3s ease-in-out infinite;
+}
+
+.celebration-content::after {
+    content: '🎉🎊🎉🎊🎉';
+    position: absolute;
+    bottom: 10px;
+    left: 0;
+    right: 0;
+    font-size: 2.5rem;
+    opacity: 0.4;
+    letter-spacing: 20px;
+    animation: celebration-float 3s ease-in-out infinite reverse;
+}
+
+@keyframes celebration-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-15px); }
 }
 
 .celebration-emoji {
     font-size: 6rem;
     margin-bottom: 24px;
-    animation: bounce 0.6s ease-in-out infinite;
+    animation: bounce-celebrate 0.6s ease-in-out infinite;
+    filter: drop-shadow(0 8px 16px var(--shadow-strong));
 }
 
-@keyframes bounce {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-20px); }
+@keyframes bounce-celebrate {
+    0%, 100% { transform: translateY(0) rotate(-5deg); }
+    50% { transform: translateY(-25px) rotate(5deg); }
 }
 
 .celebration-title {
     font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
     font-size: 2.5rem;
     font-weight: 900;
-    color: var(--dark);
+    color: var(--white);
+    background: linear-gradient(135deg, var(--mint), var(--sky), var(--hot-pink));
+    padding: 20px 30px;
+    border-radius: 30px;
     margin-bottom: 32px;
     text-align: center;
     line-height: 1.2;
+    border: 5px solid var(--white);
+    box-shadow: 0 8px 20px var(--shadow-strong);
+    transform: rotate(-2deg);
 }
 
 .celebration-content .restaurant-card {
