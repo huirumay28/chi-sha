@@ -297,45 +297,85 @@ class RestaurantMatcher {
       return false;
     };
     
-    // Role 1: Best match
+    // Role 1: Best match (ALWAYS highest score)
     if (scored.length > 0) {
       addResult(scored[0].restaurant, scored[0].score, 'best');
     }
     
     if (results.length >= requestedCount) return results;
     
+    // Build middle options with diversity
+    const middleResults = [];
+    
     // Role 2: Healthier option (lower fat score)
     const remaining = scored.filter(s => !usedIds.has(s.restaurant.id));
-    if (remaining.length > 0) {
+    if (remaining.length > 0 && results.length < requestedCount - 1) {
       const healthierOptions = remaining.filter(s => s.restaurant.fat_score < userPrefs.fat - 10);
       const healthier = healthierOptions.length > 0 
         ? healthierOptions.sort((a, b) => b.score - a.score)[0]
         : remaining[0];
       
-      addResult(healthier.restaurant, healthier.score, 'healthy');
+      if (!usedIds.has(healthier.restaurant.id)) {
+        middleResults.push({
+          ...healthier.restaurant,
+          matchScore: healthier.score,
+          comment: this.generateComment(userPrefs, healthier.restaurant, healthier.score, 'healthy'),
+          role: 'healthy'
+        });
+        usedIds.add(healthier.restaurant.id);
+      }
     }
-    
-    if (results.length >= requestedCount) return results;
     
     // Role 3: Novel option (higher adventure score)
     const remaining2 = scored.filter(s => !usedIds.has(s.restaurant.id));
-    if (remaining2.length > 0) {
+    if (remaining2.length > 0 && results.length + middleResults.length < requestedCount - 1) {
       const novelOptions = remaining2.filter(s => s.restaurant.adventure_score > userPrefs.adventure + 10);
       const novel = novelOptions.length > 0
         ? novelOptions.sort((a, b) => b.score - a.score)[0]
         : remaining2[0];
       
-      addResult(novel.restaurant, novel.score, 'novel');
+      if (!usedIds.has(novel.restaurant.id)) {
+        middleResults.push({
+          ...novel.restaurant,
+          matchScore: novel.score,
+          comment: this.generateComment(userPrefs, novel.restaurant, novel.score, 'novel'),
+          role: 'novel'
+        });
+        usedIds.add(novel.restaurant.id);
+      }
     }
     
-    if (results.length >= requestedCount) return results;
-    
-    // Fill remaining slots with highest-scoring unselected restaurants
+    // Fill remaining middle slots with highest-scoring restaurants
     const remaining3 = scored.filter(s => !usedIds.has(s.restaurant.id));
-    for (let i = 0; i < remaining3.length && results.length < requestedCount; i++) {
+    for (let i = 0; i < remaining3.length && results.length + middleResults.length < requestedCount - 1; i++) {
       const item = remaining3[i];
-      const role = results.length === requestedCount - 1 ? 'wild' : 'default';
-      addResult(item.restaurant, item.score, role);
+      middleResults.push({
+        ...item.restaurant,
+        matchScore: item.score,
+        comment: this.generateComment(userPrefs, item.restaurant, item.score, 'default'),
+        role: 'default'
+      });
+      usedIds.add(item.restaurant.id);
+    }
+    
+    // Sort middle results by score (descending)
+    middleResults.sort((a, b) => b.matchScore - a.matchScore);
+    
+    // Add middle results to final results
+    results.push(...middleResults);
+    
+    // Role: Wild card (ALWAYS last if we have 5 items)
+    if (results.length < requestedCount) {
+      const remaining4 = scored.filter(s => !usedIds.has(s.restaurant.id));
+      if (remaining4.length > 0) {
+        const wild = remaining4[0];
+        results.push({
+          ...wild.restaurant,
+          matchScore: wild.score,
+          comment: this.generateComment(userPrefs, wild.restaurant, wild.score, 'wild'),
+          role: 'wild'
+        });
+      }
     }
     
     return results;
@@ -422,7 +462,7 @@ class LunchGame {
               value="${savedValue}"
               step="1"
             />
-            <div class="slider-tooltip" style="display: none;">
+            <div class="slider-tooltip">
               <span class="tooltip-value">50</span>
             </div>
           </div>
@@ -482,43 +522,20 @@ class LunchGame {
         input.style.setProperty('--value', `${percent}%`);
       };
       
+      // Initialize position and make visible
       updateTooltip(input.value);
       updateTrack(input.value);
+      tooltip.style.display = 'block';
       
+      // Update on input
       input.addEventListener('input', (e) => {
         updateTooltip(e.target.value);
         updateTrack(e.target.value);
-        tooltip.style.display = 'block';
       });
       
-      input.addEventListener('mousedown', () => {
-        tooltip.style.display = 'block';
-      });
-      
-      input.addEventListener('mouseup', () => {
-        setTimeout(() => {
-          tooltip.style.display = 'none';
-        }, 300);
-      });
-      
-      input.addEventListener('touchstart', () => {
-        tooltip.style.display = 'block';
-      });
-      
-      input.addEventListener('touchend', () => {
-        setTimeout(() => {
-          tooltip.style.display = 'none';
-        }, 300);
-      });
-      
-      input.addEventListener('focus', () => {
-        tooltip.style.display = 'block';
-      });
-      
-      input.addEventListener('blur', () => {
-        setTimeout(() => {
-          tooltip.style.display = 'none';
-        }, 300);
+      // Update on window resize to keep position correct
+      window.addEventListener('resize', () => {
+        updateTooltip(input.value);
       });
     });
   }
