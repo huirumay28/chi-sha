@@ -121,6 +121,15 @@ h1, h2, h3 {
   transform: translateX(-2px);
 }
 
+.reset-btn-subtle {
+  opacity: 0.5;
+  font-size: 0.875rem;
+}
+
+.reset-btn-subtle:hover {
+  opacity: 1;
+}
+
 /* Sliders Container */
 .sliders-container {
   margin-bottom: var(--spacing-xl);

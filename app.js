@@ -278,71 +278,67 @@ class RestaurantMatcher {
     scored.sort((a, b) => b.score - a.score);
     
     const results = [];
+    const usedIds = new Set();
     const requestedCount = Math.min(count, available.length);
     
     if (requestedCount === 0) return [];
     
+    const addResult = (restaurant, score, role) => {
+      if (!usedIds.has(restaurant.id) && results.length < requestedCount) {
+        results.push({
+          ...restaurant,
+          matchScore: score,
+          comment: this.generateComment(userPrefs, restaurant, score, role),
+          role
+        });
+        usedIds.add(restaurant.id);
+        return true;
+      }
+      return false;
+    };
+    
     // Role 1: Best match
     if (scored.length > 0) {
-      const best = scored[0];
-      results.push({
-        ...best.restaurant,
-        matchScore: best.score,
-        comment: this.generateComment(userPrefs, best.restaurant, best.score, 'best'),
-        role: 'best'
-      });
+      addResult(scored[0].restaurant, scored[0].score, 'best');
     }
     
-    if (requestedCount === 1) return results;
+    if (results.length >= requestedCount) return results;
     
     // Role 2: Healthier option (lower fat score)
-    const remaining = scored.filter(s => !results.find(r => r.id === s.restaurant.id));
+    const remaining = scored.filter(s => !usedIds.has(s.restaurant.id));
     if (remaining.length > 0) {
-      const healthier = remaining
-        .filter(s => s.restaurant.fat_score < userPrefs.fat - 10)
-        .sort((a, b) => b.score - a.score)[0] || remaining[0];
+      const healthierOptions = remaining.filter(s => s.restaurant.fat_score < userPrefs.fat - 10);
+      const healthier = healthierOptions.length > 0 
+        ? healthierOptions.sort((a, b) => b.score - a.score)[0]
+        : remaining[0];
       
-      results.push({
-        ...healthier.restaurant,
-        matchScore: healthier.score,
-        comment: this.generateComment(userPrefs, healthier.restaurant, healthier.score, 'healthy'),
-        role: 'healthy'
-      });
+      addResult(healthier.restaurant, healthier.score, 'healthy');
     }
     
-    if (requestedCount === 2) return results;
+    if (results.length >= requestedCount) return results;
     
     // Role 3: Novel option (higher adventure score)
-    const remaining2 = scored.filter(s => !results.find(r => r.id === s.restaurant.id));
+    const remaining2 = scored.filter(s => !usedIds.has(s.restaurant.id));
     if (remaining2.length > 0) {
-      const novel = remaining2
-        .filter(s => s.restaurant.adventure_score > userPrefs.adventure + 10)
-        .sort((a, b) => b.score - a.score)[0] || remaining2[0];
+      const novelOptions = remaining2.filter(s => s.restaurant.adventure_score > userPrefs.adventure + 10);
+      const novel = novelOptions.length > 0
+        ? novelOptions.sort((a, b) => b.score - a.score)[0]
+        : remaining2[0];
       
-      results.push({
-        ...novel.restaurant,
-        matchScore: novel.score,
-        comment: this.generateComment(userPrefs, novel.restaurant, novel.score, 'novel'),
-        role: 'novel'
-      });
+      addResult(novel.restaurant, novel.score, 'novel');
     }
     
-    if (requestedCount === 3) return results;
+    if (results.length >= requestedCount) return results;
     
-    // Fill remaining with diverse options
-    const remaining3 = scored.filter(s => !results.find(r => r.id === s.restaurant.id));
-    for (let i = 0; i < requestedCount - results.length && i < remaining3.length; i++) {
+    // Fill remaining slots with highest-scoring unselected restaurants
+    const remaining3 = scored.filter(s => !usedIds.has(s.restaurant.id));
+    for (let i = 0; i < remaining3.length && results.length < requestedCount; i++) {
       const item = remaining3[i];
-      const role = i === requestedCount - results.length - 1 ? 'wild' : 'default';
-      results.push({
-        ...item.restaurant,
-        matchScore: item.score,
-        comment: this.generateComment(userPrefs, item.restaurant, item.score, role),
-        role
-      });
+      const role = results.length === requestedCount - 1 ? 'wild' : 'default';
+      addResult(item.restaurant, item.score, role);
     }
     
-    return results.slice(0, requestedCount);
+    return results;
   }
 }
 
@@ -840,6 +836,7 @@ class LunchGame {
     
     app.innerHTML = `
       <div class="page page-complete">
+        <button class="reset-btn reset-btn-subtle">← 重新設定</button>
         <div class="complete-content">
           <div class="complete-icon">✓</div>
           <p class="complete-badge">LUNCH LOCKED</p>
