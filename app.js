@@ -386,6 +386,7 @@ class LunchGame {
   constructor() {
     this.state = new LunchGameState();
     this.restaurants = [];
+    this.origin = null;
     this.matcher = null;
     this.currentUserPrefs = null;
     this.currentResults = [];
@@ -413,10 +414,19 @@ class LunchGame {
     try {
       const response = await fetch('restaurants.json');
       const data = await response.json();
-      this.restaurants = data.restaurants;
+      
+      // Handle both old array format and new object format
+      if (Array.isArray(data)) {
+        this.restaurants = data;
+        this.origin = null;
+      } else {
+        this.restaurants = data.restaurants || [];
+        this.origin = data.origin || null;
+      }
     } catch (error) {
       console.error('Failed to load restaurants:', error);
       this.restaurants = [];
+      this.origin = null;
     }
   }
 
@@ -483,6 +493,7 @@ class LunchGame {
           <button class="cta-button">就這樣，幫我找</button>
           
           <div class="daily-info">
+            ${this.origin ? `<p class="origin-info">從 ${this.origin.address} 出發</p>` : ''}
             <p>今日已使用 ${this.state.shownIds.length} / ${GAME_CONFIG.MAX_RESTAURANTS_PER_DAY} 間餐廳</p>
           </div>
         </div>
@@ -622,6 +633,7 @@ class LunchGame {
       <div class="page page-results">
         <button class="reset-btn">← 重新設定</button>
         <div class="results-content">
+          ${this.origin ? `<p class="origin-info">從 ${this.origin.address} 步行</p>` : ''}
           <h2 class="results-title">這五間總有一間可以吧。</h2>
           <div class="cards-grid">
             ${cards}
@@ -849,7 +861,21 @@ class LunchGame {
     
     const restaurant = this.state.chosenRestaurant;
     const isGameOverOption = ['mcdonalds', '7eleven'].includes(this.state.chosenId);
-    const hasMapUrl = restaurant?.google_maps_url && !isGameOverOption;
+    
+    // Generate walking directions URL
+    let mapsUrl = null;
+    if (restaurant?.name) {
+      if (isGameOverOption) {
+        // Generate URL for McDonald's or 7-ELEVEN
+        const destinationName = this.state.chosenId === 'mcdonalds' 
+          ? '麥當勞 大安站' 
+          : '7-ELEVEN 信義路四段';
+        mapsUrl = this.getWalkingDirectionsUrl(destinationName);
+      } else {
+        // Generate URL for regular restaurant
+        mapsUrl = this.getWalkingDirectionsUrl(restaurant.name);
+      }
+    }
     
     app.innerHTML = `
       <div class="page page-complete">
@@ -861,8 +887,8 @@ class LunchGame {
           <h1 class="complete-restaurant">${restaurant?.name || '未知餐廳'}</h1>
           <p class="complete-subtitle">今天不用再討論了。</p>
           
-          ${hasMapUrl ? `
-            <a href="${restaurant.google_maps_url}" target="_blank" class="maps-btn">
+          ${mapsUrl ? `
+            <a href="${mapsUrl}" target="_blank" class="maps-btn">
               出發 →
             </a>
           ` : ''}
@@ -887,7 +913,9 @@ class LunchGame {
       '美式輕食': '🥗',
       '港式燒臘': '🍗',
       '美式漢堡': '🍔',
+      '日式漢堡': '🍔',
       '泰式料理': '🌶️',
+      '台式小火鍋': '🍲',
       '火鍋': '🍲',
       '台式便當': '🍱',
       '健康餐盒': '🥙',
@@ -897,20 +925,37 @@ class LunchGame {
       '台式小吃': '🥘',
       '日式壽司': '🍣',
       '港式點心': '🥟',
+      '日式咖哩': '🍛',
       '義式披薩': '🍕',
       '法式輕食': '🥐',
+      '川菜': '🌶️',
       '麻辣燙': '🌶️',
       '中式餃子': '🥟',
-      '麻辣火鍋': '🍲',
       '日式燒肉': '🥩',
       '美式烤雞': '🍗',
+      '美式餐廳': '🍔',
       '越南料理': '🍜',
       '美式早午餐': '🍞',
       '韓式料理': '🍚',
+      '台式牛肉麵': '🍜',
+      '台式小籠包': '🥟',
+      '台菜餐廳': '🍱',
       '上海料理': '🥟'
     };
     
     return emojiMap[cuisine] || '🍽️';
+  }
+
+  getWalkingDirectionsUrl(destinationName) {
+    if (!this.origin) {
+      // Fallback if no origin set
+      return null;
+    }
+    
+    const origin = encodeURIComponent(this.origin.address);
+    const destination = encodeURIComponent(`${destinationName} 台北大安`);
+    
+    return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&travelmode=walking`;
   }
 }
 
