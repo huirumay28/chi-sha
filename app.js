@@ -1,0 +1,910 @@
+// AI Lunch Decision Game - 今天吃啥
+// Game state management, matching algorithm, and UI controller
+
+const GAME_CONFIG = {
+  MAX_RESTAURANTS_PER_DAY: 10,
+  TOP_N: 5,
+  LAST_CHANCE_N: 5,
+  GAME_OVER_OPTIONS: [
+    { id: 'mcdonalds', name: '麥當勞', emoji: '🍔' },
+    { id: '7eleven', name: '7-ELEVEN', emoji: '🏪' }
+  ]
+};
+
+const SLIDER_CONFIG = {
+  fat: {
+    emoji: '🐷',
+    label: '胖度',
+    min: 0,
+    max: 100,
+    default: 50,
+    leftLabel: '健康',
+    rightLabel: '管他的',
+    color: 'pink',
+    getTooltip: (val) => {
+      if (val < 20) return '健康人';
+      if (val < 40) return '有在控制';
+      if (val < 60) return '正常吃啦';
+      if (val < 80) return '今天可以';
+      return '管他的';
+    }
+  },
+  budget: {
+    emoji: '💸',
+    label: '財力',
+    min: 80,
+    max: 300,
+    default: 180,
+    leftLabel: '月底',
+    rightLabel: '剛發薪',
+    color: 'yellow',
+    getTooltip: (val) => {
+      if (val < 120) return '月底了';
+      if (val < 160) return '省一點';
+      if (val < 220) return '正常花';
+      if (val < 260) return '可以加菜';
+      return '剛發薪';
+    },
+    formatValue: (val) => `$${Math.round(val)}`
+  },
+  walk: {
+    emoji: '🚶',
+    label: '腳力',
+    min: 0,
+    max: 100,
+    default: 50,
+    leftLabel: '樓下',
+    rightLabel: '願意遠征',
+    color: 'mint',
+    getTooltip: (val) => {
+      if (val < 20) return '下樓極限';
+      if (val < 40) return '走一下';
+      if (val < 60) return '正常距離';
+      if (val < 80) return '可以散步';
+      return '願意遠征';
+    },
+    formatValue: (val) => {
+      const minutes = Math.round(3 + (val / 100) * 12);
+      return `${minutes} min`;
+    }
+  },
+  hunger: {
+    emoji: '🍚',
+    label: '餓度',
+    min: 0,
+    max: 100,
+    default: 50,
+    leftLabel: '墊胃',
+    rightLabel: '餓到發瘋',
+    color: 'orange',
+    getTooltip: (val) => {
+      if (val < 20) return '墊胃';
+      if (val < 40) return '小餓';
+      if (val < 60) return '正常';
+      if (val < 80) return '很餓';
+      return '餓到發瘋';
+    },
+    formatValue: (val) => `${Math.round(val)}%`
+  },
+  adventure: {
+    emoji: '🎲',
+    label: '冒險度',
+    min: 0,
+    max: 100,
+    default: 50,
+    leftLabel: '安全牌',
+    rightLabel: '沒吃過的來',
+    color: 'lavender',
+    getTooltip: (val) => {
+      if (val < 20) return '安全牌';
+      if (val < 40) return '熟店優先';
+      if (val < 60) return '都可以';
+      if (val < 80) return '想換換看';
+      return '沒吃過的來';
+    },
+    formatValue: (val) => `${Math.round(val)}%`
+  }
+};
+
+class LunchGameState {
+  constructor() {
+    this.loadState();
+    this.checkDailyReset();
+  }
+
+  loadState() {
+    const saved = localStorage.getItem('lunchGameState');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      this.date = parsed.date || this.getTaipeiDate();
+      this.shownIds = parsed.shownIds || [];
+      this.rejectedIds = parsed.rejectedIds || [];
+      this.completed = parsed.completed || false;
+      this.chosenId = parsed.chosenId || null;
+      this.chosenRestaurant = parsed.chosenRestaurant || null;
+      this.lastSliders = parsed.lastSliders || null;
+    } else {
+      this.resetDaily();
+    }
+  }
+
+  saveState() {
+    localStorage.setItem('lunchGameState', JSON.stringify({
+      date: this.date,
+      shownIds: this.shownIds,
+      rejectedIds: this.rejectedIds,
+      completed: this.completed,
+      chosenId: this.chosenId,
+      chosenRestaurant: this.chosenRestaurant,
+      lastSliders: this.lastSliders
+    }));
+  }
+
+  getTaipeiDate() {
+    return new Date().toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' });
+  }
+
+  checkDailyReset() {
+    const today = this.getTaipeiDate();
+    if (this.date !== today) {
+      this.resetDaily();
+    }
+  }
+
+  resetDaily() {
+    this.date = this.getTaipeiDate();
+    this.shownIds = [];
+    this.rejectedIds = [];
+    this.completed = false;
+    this.chosenId = null;
+    this.chosenRestaurant = null;
+    this.saveState();
+  }
+
+  getRemainingQuota() {
+    return GAME_CONFIG.MAX_RESTAURANTS_PER_DAY - this.shownIds.length;
+  }
+
+  markShown(restaurantId) {
+    if (!this.shownIds.includes(restaurantId)) {
+      this.shownIds.push(restaurantId);
+      this.saveState();
+    }
+  }
+
+  markRejected(restaurantId) {
+    if (!this.rejectedIds.includes(restaurantId)) {
+      this.rejectedIds.push(restaurantId);
+      this.saveState();
+    }
+  }
+
+  markCompleted(restaurantId, restaurant) {
+    this.completed = true;
+    this.chosenId = restaurantId;
+    this.chosenRestaurant = restaurant;
+    this.saveState();
+  }
+
+  saveSliders(sliders) {
+    this.lastSliders = sliders;
+    this.saveState();
+  }
+
+  isCompleted() {
+    return this.completed;
+  }
+}
+
+class RestaurantMatcher {
+  constructor(restaurants) {
+    this.restaurants = restaurants;
+  }
+
+  calculateMatch(userPrefs, restaurant) {
+    // Weighted scoring based on preferences
+    const fatScore = 1 - Math.abs(userPrefs.fat - restaurant.fat_score) / 100;
+    
+    const priceCenter = (restaurant.price_min + restaurant.price_max) / 2;
+    const priceDiff = Math.abs(userPrefs.budget - priceCenter);
+    const priceRange = 300 - 80;
+    const priceScore = 1 - Math.min(priceDiff / priceRange, 1);
+    
+    const userWalkMinutes = 3 + (userPrefs.walk / 100) * 12;
+    const walkDiff = Math.abs(userWalkMinutes - restaurant.walking_minutes);
+    const walkScore = 1 - Math.min(walkDiff / 15, 1);
+    
+    const hungerScore = 1 - Math.abs(userPrefs.hunger - restaurant.fullness_score) / 100;
+    
+    const adventureScore = 1 - Math.abs(userPrefs.adventure - restaurant.adventure_score) / 100;
+    
+    // Weighted average
+    const totalScore = (
+      fatScore * 0.25 +
+      priceScore * 0.25 +
+      walkScore * 0.20 +
+      hungerScore * 0.20 +
+      adventureScore * 0.10
+    );
+    
+    return Math.round(totalScore * 100);
+  }
+
+  generateComment(userPrefs, restaurant, matchScore, role = 'default') {
+    const comments = {
+      best: [
+        '這就是命中注定的那一間。',
+        '你今天明顯不是來吃草的。',
+        '夠近、夠飽，而且沒有貴到下午後悔。',
+        '完全符合你今天的需求。'
+      ],
+      healthy: [
+        '比較健康的選項，但不會太痛苦。',
+        '至少今天下午不會想睡。',
+        '吃完不會有罪惡感那種。'
+      ],
+      novel: [
+        '換個口味也不錯。',
+        '沒吃過的話可以試試。',
+        '稍微冒險一下。'
+      ],
+      wild: [
+        '不要問，吃就對了。',
+        '敢不敢試試看？',
+        '最後一個名額給這間。'
+      ],
+      default: [
+        '這間應該也可以。',
+        '中規中矩的選擇。',
+        '不會出錯的選項。'
+      ]
+    };
+
+    const pool = comments[role] || comments.default;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  findMatches(userPrefs, excludeIds = [], count = 5) {
+    const available = this.restaurants.filter(r => !excludeIds.includes(r.id));
+    
+    if (available.length === 0) return [];
+    
+    const scored = available.map(r => ({
+      restaurant: r,
+      score: this.calculateMatch(userPrefs, r),
+      rawScore: this.calculateMatch(userPrefs, r)
+    }));
+    
+    scored.sort((a, b) => b.score - a.score);
+    
+    const results = [];
+    const requestedCount = Math.min(count, available.length);
+    
+    if (requestedCount === 0) return [];
+    
+    // Role 1: Best match
+    if (scored.length > 0) {
+      const best = scored[0];
+      results.push({
+        ...best.restaurant,
+        matchScore: best.score,
+        comment: this.generateComment(userPrefs, best.restaurant, best.score, 'best'),
+        role: 'best'
+      });
+    }
+    
+    if (requestedCount === 1) return results;
+    
+    // Role 2: Healthier option (lower fat score)
+    const remaining = scored.filter(s => !results.find(r => r.id === s.restaurant.id));
+    if (remaining.length > 0) {
+      const healthier = remaining
+        .filter(s => s.restaurant.fat_score < userPrefs.fat - 10)
+        .sort((a, b) => b.score - a.score)[0] || remaining[0];
+      
+      results.push({
+        ...healthier.restaurant,
+        matchScore: healthier.score,
+        comment: this.generateComment(userPrefs, healthier.restaurant, healthier.score, 'healthy'),
+        role: 'healthy'
+      });
+    }
+    
+    if (requestedCount === 2) return results;
+    
+    // Role 3: Novel option (higher adventure score)
+    const remaining2 = scored.filter(s => !results.find(r => r.id === s.restaurant.id));
+    if (remaining2.length > 0) {
+      const novel = remaining2
+        .filter(s => s.restaurant.adventure_score > userPrefs.adventure + 10)
+        .sort((a, b) => b.score - a.score)[0] || remaining2[0];
+      
+      results.push({
+        ...novel.restaurant,
+        matchScore: novel.score,
+        comment: this.generateComment(userPrefs, novel.restaurant, novel.score, 'novel'),
+        role: 'novel'
+      });
+    }
+    
+    if (requestedCount === 3) return results;
+    
+    // Fill remaining with diverse options
+    const remaining3 = scored.filter(s => !results.find(r => r.id === s.restaurant.id));
+    for (let i = 0; i < requestedCount - results.length && i < remaining3.length; i++) {
+      const item = remaining3[i];
+      const role = i === requestedCount - results.length - 1 ? 'wild' : 'default';
+      results.push({
+        ...item.restaurant,
+        matchScore: item.score,
+        comment: this.generateComment(userPrefs, item.restaurant, item.score, role),
+        role
+      });
+    }
+    
+    return results.slice(0, requestedCount);
+  }
+}
+
+class LunchGame {
+  constructor() {
+    this.state = new LunchGameState();
+    this.restaurants = [];
+    this.matcher = null;
+    this.currentUserPrefs = null;
+    this.currentResults = [];
+    this.currentPhase = 'start'; // start, loading, top5, lastChance, gameOver, complete
+    this.lastChanceIndex = 0;
+    
+    this.init();
+  }
+
+  async init() {
+    await this.loadRestaurants();
+    this.matcher = new RestaurantMatcher(this.restaurants);
+    
+    // Check if already completed today
+    if (this.state.isCompleted()) {
+      this.showComplete();
+    } else {
+      this.showStartScreen();
+    }
+    
+    this.setupEventListeners();
+  }
+
+  async loadRestaurants() {
+    try {
+      const response = await fetch('restaurants.json');
+      const data = await response.json();
+      this.restaurants = data.restaurants;
+    } catch (error) {
+      console.error('Failed to load restaurants:', error);
+      this.restaurants = [];
+    }
+  }
+
+  setupEventListeners() {
+    // Reset button (appears on all pages except start)
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('.reset-btn')) {
+        this.handleReset();
+      }
+    });
+  }
+
+  handleReset() {
+    // Reset to sliders but don't clear daily state
+    this.showStartScreen();
+  }
+
+  showStartScreen() {
+    this.currentPhase = 'start';
+    const app = document.getElementById('app');
+    
+    const sliders = Object.keys(SLIDER_CONFIG).map((key) => {
+      const config = SLIDER_CONFIG[key];
+      const savedValue = this.state.lastSliders?.[key] ?? config.default;
+      
+      return `
+        <div class="slider-group" data-slider="${key}">
+          <div class="slider-header">
+            <span class="slider-emoji">${config.emoji}</span>
+            <span class="slider-label">${config.label}</span>
+          </div>
+          <div class="slider-labels">
+            <span class="slider-label-left">${config.leftLabel}</span>
+            <span class="slider-label-right">${config.rightLabel}</span>
+          </div>
+          <div class="slider-container">
+            <input 
+              type="range" 
+              class="slider slider-${config.color}" 
+              data-key="${key}"
+              min="${config.min}" 
+              max="${config.max}" 
+              value="${savedValue}"
+              step="1"
+            />
+            <div class="slider-tooltip" style="display: none;">
+              <span class="tooltip-value">50</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    app.innerHTML = `
+      <div class="page page-start">
+        <div class="start-content">
+          <h1 class="big-title">今天吃什麼？</h1>
+          <p class="subtitle">不要再問了，拉一拉就走。</p>
+          
+          <div class="sliders-container">
+            ${sliders}
+          </div>
+          
+          <button class="cta-button">就這樣，幫我找</button>
+          
+          <div class="daily-info">
+            <p>今日已使用 ${this.state.shownIds.length} / ${GAME_CONFIG.MAX_RESTAURANTS_PER_DAY} 間餐廳</p>
+          </div>
+        </div>
+      </div>
+    `;
+    
+    this.setupSliders();
+    
+    document.querySelector('.cta-button').addEventListener('click', () => {
+      this.handleSubmitPreferences();
+    });
+  }
+
+  setupSliders() {
+    const sliderInputs = document.querySelectorAll('.slider');
+    
+    sliderInputs.forEach(input => {
+      const key = input.dataset.key;
+      const config = SLIDER_CONFIG[key];
+      const container = input.closest('.slider-container');
+      const tooltip = container.querySelector('.slider-tooltip');
+      const tooltipValue = tooltip.querySelector('.tooltip-value');
+      
+      const updateTooltip = (value) => {
+        const percent = (value - config.min) / (config.max - config.min);
+        tooltip.style.left = `${percent * 100}%`;
+        
+        const displayValue = config.formatValue 
+          ? config.formatValue(parseFloat(value))
+          : config.getTooltip(parseFloat(value));
+        
+        tooltipValue.textContent = displayValue;
+      };
+      
+      const updateTrack = (value) => {
+        const percent = ((value - config.min) / (config.max - config.min)) * 100;
+        input.style.setProperty('--value', `${percent}%`);
+      };
+      
+      updateTooltip(input.value);
+      updateTrack(input.value);
+      
+      input.addEventListener('input', (e) => {
+        updateTooltip(e.target.value);
+        updateTrack(e.target.value);
+        tooltip.style.display = 'block';
+      });
+      
+      input.addEventListener('mousedown', () => {
+        tooltip.style.display = 'block';
+      });
+      
+      input.addEventListener('mouseup', () => {
+        setTimeout(() => {
+          tooltip.style.display = 'none';
+        }, 300);
+      });
+      
+      input.addEventListener('touchstart', () => {
+        tooltip.style.display = 'block';
+      });
+      
+      input.addEventListener('touchend', () => {
+        setTimeout(() => {
+          tooltip.style.display = 'none';
+        }, 300);
+      });
+      
+      input.addEventListener('focus', () => {
+        tooltip.style.display = 'block';
+      });
+      
+      input.addEventListener('blur', () => {
+        setTimeout(() => {
+          tooltip.style.display = 'none';
+        }, 300);
+      });
+    });
+  }
+
+  handleSubmitPreferences() {
+    const sliderInputs = document.querySelectorAll('.slider');
+    const prefs = {};
+    
+    sliderInputs.forEach(input => {
+      const key = input.dataset.key;
+      prefs[key] = parseFloat(input.value);
+    });
+    
+    this.currentUserPrefs = prefs;
+    this.state.saveSliders(prefs);
+    
+    this.showLoading();
+  }
+
+  showLoading() {
+    this.currentPhase = 'loading';
+    const app = document.getElementById('app');
+    
+    app.innerHTML = `
+      <div class="page page-loading">
+        <div class="loading-content">
+          <div class="loading-shapes">
+            <div class="shape shape-1"></div>
+            <div class="shape shape-2"></div>
+            <div class="shape shape-3"></div>
+            <div class="shape shape-4"></div>
+            <div class="shape shape-5"></div>
+          </div>
+          <p class="loading-text">正在分析你今天有多難搞⋯</p>
+        </div>
+      </div>
+    `;
+    
+    setTimeout(() => {
+      this.computeAndShowResults();
+    }, 2000);
+  }
+
+  computeAndShowResults() {
+    const remaining = this.state.getRemainingQuota();
+    
+    if (remaining === 0) {
+      this.showGameOver();
+      return;
+    }
+    
+    const count = Math.min(GAME_CONFIG.TOP_N, remaining);
+    const results = this.matcher.findMatches(
+      this.currentUserPrefs,
+      this.state.shownIds,
+      count
+    );
+    
+    results.forEach(r => this.state.markShown(r.id));
+    
+    this.currentResults = results;
+    this.showTop5(results);
+  }
+
+  showTop5(results) {
+    this.currentPhase = 'top5';
+    const app = document.getElementById('app');
+    
+    const cards = results.map(r => `
+      <div class="restaurant-card" data-id="${r.id}">
+        <div class="card-match">${r.matchScore}% MATCH</div>
+        <h3 class="card-name">${r.name}</h3>
+        <div class="card-cuisine">${this.getCuisineEmoji(r.cuisine)} ${r.cuisine}</div>
+        <div class="card-meta">
+          <span>$${r.price_min}–${r.price_max}</span>
+          <span>·</span>
+          <span>🚶 ${r.walking_minutes} min</span>
+        </div>
+        <p class="card-comment">${r.comment}</p>
+      </div>
+    `).join('');
+    
+    app.innerHTML = `
+      <div class="page page-results">
+        <button class="reset-btn">← 重新設定</button>
+        <div class="results-content">
+          <h2 class="results-title">這五間總有一間可以吧。</h2>
+          <div class="cards-grid">
+            ${cards}
+          </div>
+          <button class="reject-all-btn">五間都不行</button>
+        </div>
+      </div>
+    `;
+    
+    document.querySelectorAll('.restaurant-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const id = card.dataset.id;
+        const restaurant = results.find(r => r.id === id);
+        this.handleChoose(id, restaurant);
+      });
+    });
+    
+    document.querySelector('.reject-all-btn').addEventListener('click', () => {
+      results.forEach(r => this.state.markRejected(r.id));
+      this.startLastChance();
+    });
+  }
+
+  startLastChance() {
+    const remaining = this.state.getRemainingQuota();
+    
+    if (remaining === 0) {
+      this.showGameOver();
+      return;
+    }
+    
+    const count = Math.min(GAME_CONFIG.LAST_CHANCE_N, remaining);
+    const results = this.matcher.findMatches(
+      this.currentUserPrefs,
+      this.state.shownIds,
+      count
+    );
+    
+    results.forEach(r => this.state.markShown(r.id));
+    
+    this.currentResults = results;
+    this.lastChanceIndex = 0;
+    this.showLastChanceCard();
+  }
+
+  showLastChanceCard() {
+    this.currentPhase = 'lastChance';
+    const app = document.getElementById('app');
+    
+    if (this.lastChanceIndex >= this.currentResults.length) {
+      this.showGameOver();
+      return;
+    }
+    
+    const r = this.currentResults[this.lastChanceIndex];
+    const remaining = this.currentResults.length - this.lastChanceIndex;
+    const isLast = remaining === 1;
+    
+    const title = isLast ? '最後一間。認真選。' : '好，再給你五次機會。';
+    
+    const dots = Array(this.currentResults.length)
+      .fill(0)
+      .map((_, i) => `<span class="dot ${i < this.lastChanceIndex ? 'used' : ''}"></span>`)
+      .join('');
+    
+    app.innerHTML = `
+      <div class="page page-last-chance">
+        <button class="reset-btn">← 重新設定</button>
+        <div class="last-chance-content">
+          <h2 class="last-chance-title">${title}</h2>
+          <div class="counter">
+            <p>${this.state.shownIds.length} / ${GAME_CONFIG.MAX_RESTAURANTS_PER_DAY} 間已使用</p>
+            <div class="dots">${dots}</div>
+          </div>
+          
+          <div class="swipe-card" data-id="${r.id}">
+            <div class="card-match">${r.matchScore}% MATCH</div>
+            <h3 class="card-name">${r.name}</h3>
+            <div class="card-cuisine">${this.getCuisineEmoji(r.cuisine)} ${r.cuisine}</div>
+            <div class="card-meta">
+              <span>$${r.price_min}–${r.price_max}</span>
+              <span>·</span>
+              <span>🚶 ${r.walking_minutes} min</span>
+            </div>
+            <p class="card-comment">${r.comment}</p>
+          </div>
+          
+          <div class="action-buttons">
+            <button class="action-btn reject-btn">✕ 不要</button>
+            <button class="action-btn accept-btn">♡ 就吃這間</button>
+          </div>
+        </div>
+      </div>
+    `;
+    
+    const card = document.querySelector('.swipe-card');
+    const acceptBtn = document.querySelector('.accept-btn');
+    const rejectBtn = document.querySelector('.reject-btn');
+    
+    acceptBtn.addEventListener('click', () => {
+      this.handleChoose(r.id, r);
+    });
+    
+    rejectBtn.addEventListener('click', () => {
+      this.handleRejectLastChance(r.id);
+    });
+    
+    // Swipe support
+    this.setupSwipe(card, r);
+  }
+
+  setupSwipe(card, restaurant) {
+    let startX = 0;
+    let currentX = 0;
+    let isDragging = false;
+    
+    const handleStart = (e) => {
+      isDragging = true;
+      startX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+      card.style.transition = 'none';
+    };
+    
+    const handleMove = (e) => {
+      if (!isDragging) return;
+      currentX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+      const deltaX = currentX - startX;
+      card.style.transform = `translateX(${deltaX}px) rotate(${deltaX * 0.05}deg)`;
+      
+      if (deltaX > 50) {
+        card.classList.add('swipe-right');
+        card.classList.remove('swipe-left');
+      } else if (deltaX < -50) {
+        card.classList.add('swipe-left');
+        card.classList.remove('swipe-right');
+      } else {
+        card.classList.remove('swipe-right', 'swipe-left');
+      }
+    };
+    
+    const handleEnd = (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      
+      const deltaX = currentX - startX;
+      card.style.transition = 'transform 0.3s ease';
+      
+      if (deltaX > 100) {
+        // Swipe right = accept
+        card.style.transform = 'translateX(150%) rotate(20deg)';
+        setTimeout(() => {
+          this.handleChoose(restaurant.id, restaurant);
+        }, 300);
+      } else if (deltaX < -100) {
+        // Swipe left = reject
+        card.style.transform = 'translateX(-150%) rotate(-20deg)';
+        setTimeout(() => {
+          this.handleRejectLastChance(restaurant.id);
+        }, 300);
+      } else {
+        card.style.transform = '';
+        card.classList.remove('swipe-right', 'swipe-left');
+      }
+    };
+    
+    card.addEventListener('mousedown', handleStart);
+    card.addEventListener('mousemove', handleMove);
+    card.addEventListener('mouseup', handleEnd);
+    card.addEventListener('mouseleave', handleEnd);
+    
+    card.addEventListener('touchstart', handleStart);
+    card.addEventListener('touchmove', handleMove);
+    card.addEventListener('touchend', handleEnd);
+  }
+
+  handleRejectLastChance(id) {
+    this.state.markRejected(id);
+    this.lastChanceIndex++;
+    
+    setTimeout(() => {
+      this.showLastChanceCard();
+    }, 100);
+  }
+
+  showGameOver() {
+    this.currentPhase = 'gameOver';
+    const app = document.getElementById('app');
+    
+    app.innerHTML = `
+      <div class="page page-game-over">
+        <button class="reset-btn">← 重新設定</button>
+        <div class="game-over-content">
+          <h2 class="game-over-title">好了，你今天沒救了。</h2>
+          <p class="game-over-subtitle">AI 已經努力推薦 ${GAME_CONFIG.MAX_RESTAURANTS_PER_DAY} 家。</p>
+          <p class="game-over-subtitle">接下來請接受現實。</p>
+          
+          <div class="fallback-options">
+            ${GAME_CONFIG.GAME_OVER_OPTIONS.map(opt => `
+              <button class="fallback-btn" data-id="${opt.id}">
+                <span class="fallback-emoji">${opt.emoji}</span>
+                <span class="fallback-name">${opt.name}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+    
+    document.querySelectorAll('.fallback-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.id;
+        const option = GAME_CONFIG.GAME_OVER_OPTIONS.find(o => o.id === id);
+        this.handleChoose(id, { name: option.name, id: option.id });
+      });
+    });
+  }
+
+  handleChoose(id, restaurant) {
+    this.state.markCompleted(id, restaurant);
+    this.showComplete();
+  }
+
+  showComplete() {
+    this.currentPhase = 'complete';
+    const app = document.getElementById('app');
+    
+    const restaurant = this.state.chosenRestaurant;
+    const isGameOverOption = ['mcdonalds', '7eleven'].includes(this.state.chosenId);
+    const hasMapUrl = restaurant?.google_maps_url && !isGameOverOption;
+    
+    app.innerHTML = `
+      <div class="page page-complete">
+        <div class="complete-content">
+          <div class="complete-icon">✓</div>
+          <p class="complete-badge">LUNCH LOCKED</p>
+          <h2 class="complete-title">今日午餐任務完成</h2>
+          <h1 class="complete-restaurant">${restaurant?.name || '未知餐廳'}</h1>
+          <p class="complete-subtitle">今天不用再討論了。</p>
+          
+          ${hasMapUrl ? `
+            <a href="${restaurant.google_maps_url}" target="_blank" class="maps-btn">
+              出發 →
+            </a>
+          ` : ''}
+          
+          <div class="celebration-shapes">
+            <div class="celebration-shape c-1"></div>
+            <div class="celebration-shape c-2"></div>
+            <div class="celebration-shape c-3"></div>
+            <div class="celebration-shape c-4"></div>
+          </div>
+        </div>
+        
+        <div class="tomorrow-note">
+          <p>明天再見</p>
+        </div>
+      </div>
+    `;
+  }
+
+  getCuisineEmoji(cuisine) {
+    const emojiMap = {
+      '美式輕食': '🥗',
+      '港式燒臘': '🍗',
+      '美式漢堡': '🍔',
+      '泰式料理': '🌶️',
+      '火鍋': '🍲',
+      '台式便當': '🍱',
+      '健康餐盒': '🥙',
+      '日式丼飯': '🍚',
+      '日式拉麵': '🍜',
+      '夏威夷波奇': '🐟',
+      '台式小吃': '🥘',
+      '日式壽司': '🍣',
+      '港式點心': '🥟',
+      '義式披薩': '🍕',
+      '法式輕食': '🥐',
+      '麻辣燙': '🌶️',
+      '中式餃子': '🥟',
+      '麻辣火鍋': '🍲',
+      '日式燒肉': '🥩',
+      '美式烤雞': '🍗',
+      '越南料理': '🍜',
+      '美式早午餐': '🍞',
+      '韓式料理': '🍚',
+      '上海料理': '🥟'
+    };
+    
+    return emojiMap[cuisine] || '🍽️';
+  }
+}
+
+// Initialize game when DOM is ready
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    new LunchGame();
+  });
+} else {
+  new LunchGame();
+}
