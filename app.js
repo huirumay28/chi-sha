@@ -400,12 +400,8 @@ class LunchGame {
     await this.loadRestaurants();
     this.matcher = new RestaurantMatcher(this.restaurants);
     
-    // Check if already completed today
-    if (this.state.isCompleted()) {
-      this.showComplete();
-    } else {
-      this.showStartScreen();
-    }
+    // Always start on the sliders page
+    this.showStartScreen();
     
     this.setupEventListeners();
   }
@@ -486,6 +482,14 @@ class LunchGame {
           <h1 class="big-title">今天吃什麼？</h1>
           <p class="subtitle">不要再問了，拉一拉就走。</p>
           
+          ${this.state.isCompleted() && this.state.chosenRestaurant ? `
+            <div class="locked-indicator">
+              <span class="lock-icon">🔒</span>
+              <span class="lock-text">今天已鎖定：<strong>${this.state.chosenRestaurant.name}</strong></span>
+              <button class="view-locked-btn">查看 →</button>
+            </div>
+          ` : ''}
+          
           <div class="sliders-container">
             ${sliders}
           </div>
@@ -505,6 +509,14 @@ class LunchGame {
     document.querySelector('.cta-button').addEventListener('click', () => {
       this.handleSubmitPreferences();
     });
+    
+    // Add listener for "view locked" button if it exists
+    const viewLockedBtn = document.querySelector('.view-locked-btn');
+    if (viewLockedBtn) {
+      viewLockedBtn.addEventListener('click', () => {
+        this.showComplete();
+      });
+    }
   }
 
   setupSliders() {
@@ -593,6 +605,13 @@ class LunchGame {
   computeAndShowResults() {
     const remaining = this.state.getRemainingQuota();
     
+    // If quota is 0 and already completed today, just show their locked choice
+    if (remaining === 0 && this.state.isCompleted()) {
+      this.showComplete();
+      return;
+    }
+    
+    // If quota is 0 and not completed, show game over
     if (remaining === 0) {
       this.showGameOver();
       return;

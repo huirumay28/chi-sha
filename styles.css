@@ -135,6 +135,56 @@ h1, h2, h3 {
   margin-bottom: var(--spacing-xl);
 }
 
+/* Locked Indicator */
+.locked-indicator {
+  background: var(--lavender-light);
+  border: 2px solid var(--lavender);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  flex-wrap: wrap;
+}
+
+.lock-icon {
+  font-size: 1.25rem;
+}
+
+.lock-text {
+  flex: 1;
+  font-size: 0.9375rem;
+  color: var(--text-black);
+  font-weight: 500;
+}
+
+.lock-text strong {
+  font-weight: 700;
+}
+
+.view-locked-btn {
+  background: var(--cta-purple);
+  color: white;
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 8px 20px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.view-locked-btn:hover {
+  background: var(--cta-hover);
+  transform: translateY(-1px);
+}
+
+.view-locked-btn:active {
+  transform: translateY(0);
+}
+
 .slider-group {
   margin-bottom: var(--spacing-xl);
 }
