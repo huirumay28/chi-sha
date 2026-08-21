@@ -31,7 +31,6 @@ OFF_LIST_RESTAURANTS = [
     {"name": "金仙魚丸 忠孝店", "cuisine": "台式小吃", "price_min": 80, "price_max": 120, "fat_score": 45, "fullness_score": 55, "adventure_score": 10, "tags": ["魚丸", "湯麵", "便宜"], "lat": 25.0418, "lng": 121.5436},
     {"name": "八方雲集 大安店", "cuisine": "中式餃子", "price_min": 70, "price_max": 150, "fat_score": 55, "fullness_score": 70, "adventure_score": 5, "tags": ["鍋貼", "便宜", "連鎖"], "lat": 25.0329, "lng": 121.5438},
     {"name": "台鐵便當本舖 大安店", "cuisine": "台式便當", "price_min": 90, "price_max": 150, "fat_score": 65, "fullness_score": 80, "adventure_score": 10, "tags": ["排骨", "便當", "懷舊"], "lat": 25.0335, "lng": 121.5442},
-    {"name": "摩斯漢堡 大安店", "cuisine": "日式漢堡", "price_min": 100, "price_max": 180, "fat_score": 55, "fullness_score": 70, "adventure_score": 15, "tags": ["漢堡", "日式", "連鎖"], "lat": 25.0328, "lng": 121.5440},
     {"name": "SUBWAY 復興店", "cuisine": "美式輕食", "price_min": 120, "price_max": 180, "fat_score": 40, "fullness_score": 65, "adventure_score": 15, "tags": ["潛艇堡", "自選", "連鎖"], "lat": 25.0340, "lng": 121.5435},
     {"name": "CoCo壹番屋 大安店", "cuisine": "日式咖哩", "price_min": 160, "price_max": 250, "fat_score": 60, "fullness_score": 80, "adventure_score": 18, "tags": ["咖哩", "定食", "連鎖"], "lat": 25.0342, "lng": 121.5441},
     {"name": "丼賞和食 建國店", "cuisine": "日式丼飯", "price_min": 120, "price_max": 200, "fat_score": 55, "fullness_score": 75, "adventure_score": 20, "tags": ["丼飯", "定食", "平價"], "lat": 25.0354, "lng": 121.5370},
