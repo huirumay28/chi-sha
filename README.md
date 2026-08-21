@@ -61,45 +61,71 @@ chi-sha/
 
 ## 🍱 餐廳資料
 
-目前內建 **30 間** 信義路四段6號步行範圍內的午餐餐廳：
+目前整合 **團隊的 Google Maps 儲存清單「中午吃什麼」**（信義路四段6號步行範圍）：
 
+- **清單來源**：[Google Maps 儲存清單](https://maps.app.goo.gl/QhRrDB5GQXvDWRKj9)
+- **on-list restaurants**: ~70 間（團隊常去的餐廳，`on_list: true`）
+- **off-list restaurants**: ~12 間（附近其他選項，`on_list: false`，用於冒險度）
 - 包含多元料理類型（台式、日式、美式、港式、泰式、韓式、法式等）
 - 價格範圍：NT$70–450
-- 步行時間：4–15 分鐘（從信義路四段6號實測）
-- 每間餐廳標記：胖度、飽足感、冒險度、價格、距離
+- 步行時間：3–20 分鐘（從信義路四段6號實測，基於 Haversine 距離）
+- 每間餐廳標記：胖度、飽足感、冒險度、價格、距離、GPS 座標
 - **Google Maps 步行導航**：所有餐廳的「出發 →」按鈕會開啟從辦公室出發的步行路線
+
+### 🔄 如何更新餐廳清單
+
+當團隊在 Google Maps 清單新增/移除餐廳時：
+
+```bash
+# 1. 執行更新腳本（自動抓取最新清單）
+python3 scripts/refresh-maps-list.py
+
+# 2. 檢查更新結果
+#    - On-list (from Maps): XX 間
+#    - Off-list (adventure): 12 間
+#    - Total: XX 間
+#    - ✓ JSON is valid
+
+# 3. 提交更新
+git add restaurants.json
+git commit -m "Update restaurants from Maps list"
+git push
+```
+
+**更新腳本做什麼：**
+- 從 Google Maps 公開分享連結抓取清單
+- 保留現有的 off-list 餐廳（冒險選項）
+- 更新/新增 on-list 餐廳
+- 自動推算：料理類型、價格區間、步行時間、屬性分數
+- 產生正確的 Google Maps 步行導航連結
+
+### 🎲 冒險度規則
+
+滑桿「冒險度」決定餐廳來源：
+
+- **安全牌（0-30）**：只推薦清單上的餐廳（`on_list: true`）
+  - 去過越多次的餐廳，推薦機率越高
+  - 訪問次數記錄在 localStorage，每次鎖定餐廳 +1
+  
+- **沒吃過的來（70-100）**：只推薦清單外的餐廳（`on_list: false`）
+  - 附近其他午餐選項
+  - 適合想換換口味的日子
+  
+- **都可以（30-70）**：混合兩者，依比例加權
+  - 偏向安全牌：多推薦清單上的
+  - 偏向冒險：多推薦清單外的
 
 ### 如何替換成你的團隊餐廳清單
 
-1. 編輯 `restaurants.json`
-2. 更新 `origin` 物件為你的辦公室地址
-3. 保持相同的 JSON 結構：
-   ```json
-   {
-     "origin": {
-       "name": "公司",
-       "address": "你的辦公室地址",
-       "floor": "樓層",
-       "note": "地標／捷運站"
-     },
-     "restaurants": [
-       {
-         "id": "r001",
-         "name": "餐廳名稱",
-         "cuisine": "料理類型",
-         "price_min": 150,
-         "price_max": 250,
-         "walking_minutes": 8,
-         "fat_score": 0-100,
-         "fullness_score": 0-100,
-         "adventure_score": 0-100,
-         "rating": 4.2,
-         "tags": ["標籤1", "標籤2"]
-       }
-     ]
-   }
-   ```
-4. 步行時間會顯示在 UI，Google Maps 導航會自動從 origin 地址產生
+1. 在 Google Maps 建立「已儲存」清單，加入你們的午餐餐廳
+2. 點「分享」→「複製連結」
+3. 編輯 `scripts/refresh-maps-list.py`：
+   - 更新 `MAPS_LIST_URL`（你的分享連結）
+   - 更新 `LIST_ID`（從分享連結 URL 取得）
+   - 更新 `ORIGIN`（你的辦公室地址 + GPS 座標）
+   - 更新 `OFF_LIST_RESTAURANTS`（附近的冒險選項）
+4. 執行 `python3 scripts/refresh-maps-list.py`
+5. 未來團隊清單更新時，重新執行腳本即可
 
 ## 🎨 設計理念
 

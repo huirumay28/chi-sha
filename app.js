@@ -123,6 +123,7 @@ class LunchGameState {
       this.chosenId = parsed.chosenId || null;
       this.chosenRestaurant = parsed.chosenRestaurant || null;
       this.lastSliders = parsed.lastSliders || null;
+      this.visitCounts = parsed.visitCounts || {}; // Track visit counts for each restaurant
     } else {
       this.resetDaily();
     }
@@ -136,7 +137,8 @@ class LunchGameState {
       completed: this.completed,
       chosenId: this.chosenId,
       chosenRestaurant: this.chosenRestaurant,
-      lastSliders: this.lastSliders
+      lastSliders: this.lastSliders,
+      visitCounts: this.visitCounts
     }));
   }
 
@@ -201,6 +203,13 @@ class LunchGameState {
     this.completed = true;
     this.chosenId = restaurantId;
     this.chosenRestaurant = restaurant;
+    
+    // Increment visit count for this restaurant
+    if (!this.visitCounts) {
+      this.visitCounts = {};
+    }
+    this.visitCounts[restaurantId] = (this.visitCounts[restaurantId] || 0) + 1;
+    
     this.saveState();
   }
 
@@ -215,8 +224,9 @@ class LunchGameState {
 }
 
 class RestaurantMatcher {
-  constructor(restaurants) {
+  constructor(restaurants, gameState) {
     this.restaurants = restaurants;
+    this.gameState = gameState;
   }
 
   calculateMatch(userPrefs, restaurant) {
@@ -246,6 +256,42 @@ class RestaurantMatcher {
     );
     
     return Math.round(totalScore * 100);
+  }
+
+  filterByAdventureLevel(restaurants, adventureLevel) {
+    /*
+     * Adventure scoring rule:
+     * - Low (0-30): ONLY on_list:true (安全牌)
+     * - High (70-100): ONLY on_list:false (沒吃過的來)
+     * - Middle (30-70): Mix both, weighted
+     */
+    
+    if (adventureLevel < 30) {
+      // Low adventure: only on-list restaurants
+      const onList = restaurants.filter(r => r.on_list === true);
+      
+      // Weight by visit count (more visits = more likely)
+      return onList.map(r => ({
+        ...r,
+        visitBonus: (this.gameState.visitCounts?.[r.id] || 0) * 5 // +5 score per visit
+      }));
+    } else if (adventureLevel > 70) {
+      // High adventure: only off-list restaurants
+      return restaurants.filter(r => r.on_list === false);
+    } else {
+      // Middle: mix both, weighted
+      const weight = (adventureLevel - 30) / 40; // 0 at 30, 1 at 70
+      
+      return restaurants.map(r => {
+        if (r.on_list === false) {
+          // Off-list: boost score as adventure increases
+          return { ...r, adventureBonus: weight * 15 };
+        } else {
+          // On-list: reduce score as adventure increases
+          return { ...r, adventureBonus: (1 - weight) * 10 };
+        }
+      });
+    }
   }
 
   generateComment(userPrefs, restaurant, matchScore, role = 'default') {
@@ -287,17 +333,29 @@ class RestaurantMatcher {
     
     if (available.length === 0) return [];
     
-    const scored = available.map(r => ({
-      restaurant: r,
-      score: this.calculateMatch(userPrefs, r),
-      rawScore: this.calculateMatch(userPrefs, r)
-    }));
+    // Filter by adventure level
+    const filtered = this.filterByAdventureLevel(available, userPrefs.adventure);
+    
+    if (filtered.length === 0) return [];
+    
+    const scored = filtered.map(r => {
+      const baseScore = this.calculateMatch(userPrefs, r);
+      const visitBonus = r.visitBonus || 0;
+      const adventureBonus = r.adventureBonus || 0;
+      const finalScore = Math.min(100, baseScore + visitBonus + adventureBonus);
+      
+      return {
+        restaurant: r,
+        score: finalScore,
+        rawScore: baseScore
+      };
+    });
     
     scored.sort((a, b) => b.score - a.score);
     
     const results = [];
     const usedIds = new Set();
-    const requestedCount = Math.min(count, available.length);
+    const requestedCount = Math.min(count, filtered.length);
     
     if (requestedCount === 0) return [];
     
@@ -344,10 +402,12 @@ class RestaurantMatcher {
       }
     }
     
-    // Role 3: Novel option (higher adventure score)
+    // Role 3: Novel option (higher adventure score or off-list)
     const remaining2 = scored.filter(s => !usedIds.has(s.restaurant.id));
     if (remaining2.length > 0 && results.length + middleResults.length < requestedCount - 1) {
-      const novelOptions = remaining2.filter(s => s.restaurant.adventure_score > userPrefs.adventure + 10);
+      const novelOptions = remaining2.filter(s => 
+        s.restaurant.on_list === false || s.restaurant.adventure_score > userPrefs.adventure + 10
+      );
       const novel = novelOptions.length > 0
         ? novelOptions.sort((a, b) => b.score - a.score)[0]
         : remaining2[0];
@@ -416,7 +476,7 @@ class LunchGame {
 
   async init() {
     await this.loadRestaurants();
-    this.matcher = new RestaurantMatcher(this.restaurants);
+    this.matcher = new RestaurantMatcher(this.restaurants, this.state);
     
     // Always start on the sliders page
     this.showStartScreen();
