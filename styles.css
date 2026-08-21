@@ -132,7 +132,110 @@ h1, h2, h3 {
 
 /* Sliders Container */
 .sliders-container {
-  margin-bottom: var(--spacing-xl);
+  margin-bottom: var(--spacing-md);
+}
+
+/* Slider Controls */
+.slider-controls {
+  margin-bottom: var(--spacing-lg);
+  text-align: center;
+}
+
+.reset-sliders-btn {
+  background: transparent;
+  border: 1px solid var(--text-gray);
+  border-radius: var(--radius-md);
+  padding: 8px 20px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-gray);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.reset-sliders-btn:hover {
+  background: rgba(0, 0, 0, 0.05);
+  border-color: var(--text-black);
+  color: var(--text-black);
+}
+
+/* Error Box */
+.error-box {
+  background: #fff3cd;
+  border: 2px solid #ffc107;
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.error-icon {
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+
+.error-text {
+  flex: 1;
+  font-size: 0.9375rem;
+  color: var(--text-black);
+  font-weight: 500;
+}
+
+.cta-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Empty State */
+.empty-state {
+  max-width: 480px;
+  margin: var(--spacing-xxl) auto;
+  text-align: center;
+  padding: var(--spacing-xl);
+  background: var(--card-bg);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+}
+
+.empty-text {
+  font-size: 1.125rem;
+  color: var(--text-gray);
+  margin-bottom: var(--spacing-lg);
+  font-weight: 500;
+}
+
+.empty-suggestions {
+  text-align: left;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--spacing-xl) 0;
+}
+
+.empty-suggestions li {
+  padding: var(--spacing-sm);
+  border-left: 3px solid var(--cta-purple);
+  margin-bottom: var(--spacing-sm);
+  padding-left: var(--spacing-md);
+  font-weight: 500;
+}
+
+.back-to-start-btn {
+  background: var(--cta-purple);
+  color: white;
+  border: none;
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-sm) var(--spacing-lg);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.back-to-start-btn:hover {
+  background: var(--cta-hover);
+  transform: translateY(-2px);
 }
 
 /* Locked Indicator */

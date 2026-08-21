@@ -141,12 +141,29 @@ class LunchGameState {
   }
 
   getTaipeiDate() {
-    return new Date().toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' });
+    // Return stable YYYY-MM-DD format in Asia/Taipei timezone
+    const formatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Taipei',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    });
+    
+    const parts = formatter.formatToParts(new Date());
+    const year = parts.find(p => p.type === 'year').value;
+    const month = parts.find(p => p.type === 'month').value;
+    const day = parts.find(p => p.type === 'day').value;
+    
+    return `${year}-${month}-${day}`;
   }
 
   checkDailyReset() {
     const today = this.getTaipeiDate();
-    if (this.date !== today) {
+    
+    // Handle old date formats (not YYYY-MM-DD) as stale
+    const isValidFormat = /^\d{4}-\d{2}-\d{2}$/.test(this.date);
+    
+    if (!isValidFormat || this.date !== today) {
       this.resetDaily();
     }
   }
@@ -158,6 +175,7 @@ class LunchGameState {
     this.completed = false;
     this.chosenId = null;
     this.chosenRestaurant = null;
+    this.lastSliders = null; // Clear last sliders on new day
     this.saveState();
   }
 
@@ -419,10 +437,17 @@ class LunchGame {
         this.restaurants = data.restaurants || [];
         this.origin = data.origin || null;
       }
+      
+      // Validate we have restaurants
+      if (!this.restaurants || this.restaurants.length === 0) {
+        console.error('No restaurants loaded');
+        this.restaurantLoadError = '餐廳資料載入失敗';
+      }
     } catch (error) {
       console.error('Failed to load restaurants:', error);
       this.restaurants = [];
       this.origin = null;
+      this.restaurantLoadError = '餐廳資料載入失敗，請重新整理頁面';
     }
   }
 
@@ -438,6 +463,25 @@ class LunchGame {
   handleReset() {
     // Reset to sliders but don't clear daily state
     this.showStartScreen();
+  }
+
+  handleResetSliders() {
+    // Reset all sliders to their default (middle) values
+    const sliderInputs = document.querySelectorAll('.slider');
+    
+    sliderInputs.forEach(input => {
+      const key = input.dataset.key;
+      const config = SLIDER_CONFIG[key];
+      input.value = config.default;
+      
+      // Trigger update for tooltip and track
+      const event = new Event('input');
+      input.dispatchEvent(event);
+    });
+    
+    // Clear lastSliders from state
+    this.state.lastSliders = null;
+    this.state.saveState();
   }
 
   showStartScreen() {
@@ -482,6 +526,13 @@ class LunchGame {
           <h1 class="big-title">今天吃什麼？</h1>
           <p class="subtitle">不要再問了，拉一拉就走。</p>
           
+          ${this.restaurantLoadError ? `
+            <div class="error-box">
+              <span class="error-icon">⚠️</span>
+              <p class="error-text">${this.restaurantLoadError}</p>
+            </div>
+          ` : ''}
+          
           ${this.state.isCompleted() && this.state.chosenRestaurant ? `
             <div class="locked-indicator">
               <span class="lock-icon">🔒</span>
@@ -494,7 +545,11 @@ class LunchGame {
             ${sliders}
           </div>
           
-          <button class="cta-button">就這樣，幫我找</button>
+          <div class="slider-controls">
+            <button class="reset-sliders-btn">滑桿回中間</button>
+          </div>
+          
+          <button class="cta-button" ${this.restaurantLoadError ? 'disabled' : ''}>就這樣，幫我找</button>
           
           <div class="daily-info">
             ${this.origin ? `<p class="origin-info">從 ${this.origin.address} 出發</p>` : ''}
@@ -506,15 +561,26 @@ class LunchGame {
     
     this.setupSliders();
     
-    document.querySelector('.cta-button').addEventListener('click', () => {
-      this.handleSubmitPreferences();
-    });
+    const ctaButton = document.querySelector('.cta-button');
+    if (ctaButton && !this.restaurantLoadError) {
+      ctaButton.addEventListener('click', () => {
+        this.handleSubmitPreferences();
+      });
+    }
     
     // Add listener for "view locked" button if it exists
     const viewLockedBtn = document.querySelector('.view-locked-btn');
     if (viewLockedBtn) {
       viewLockedBtn.addEventListener('click', () => {
         this.showComplete();
+      });
+    }
+    
+    // Add listener for "reset sliders" button
+    const resetSlidersBtn = document.querySelector('.reset-sliders-btn');
+    if (resetSlidersBtn) {
+      resetSlidersBtn.addEventListener('click', () => {
+        this.handleResetSliders();
       });
     }
   }
@@ -633,6 +699,32 @@ class LunchGame {
   showTop5(results) {
     this.currentPhase = 'top5';
     const app = document.getElementById('app');
+    
+    // Handle empty results
+    if (!results || results.length === 0) {
+      app.innerHTML = `
+        <div class="page page-results">
+          <button class="reset-btn">← 重新設定</button>
+          <div class="results-content">
+            <h2 class="results-title">找不到適合的餐廳</h2>
+            <div class="empty-state">
+              <p class="empty-text">目前沒有符合條件的餐廳，請試試：</p>
+              <ul class="empty-suggestions">
+                <li>調整滑桿條件</li>
+                <li>檢查今日配額（${this.state.shownIds.length}/10 已使用）</li>
+                <li>明天重新開始</li>
+              </ul>
+              <button class="back-to-start-btn">回到開始</button>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      document.querySelector('.back-to-start-btn').addEventListener('click', () => {
+        this.showStartScreen();
+      });
+      return;
+    }
     
     const cards = results.map(r => `
       <div class="restaurant-card" data-id="${r.id}">
